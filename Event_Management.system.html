@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ee;--surface:#fff;--border:#e5e2da;--border2:#d1cdc4;
+  --text:#1a1916;--text2:#5a5750;--muted:#9b9790;
+  --accent:#1a1916;--blue:#2557d6;--red:#dc3535;--green:#1a9050;
+  --orange:#d4600a;--purple:#6d3fd4;--yellow:#b8860b;
+  --work:#2557d6;--personal:#d4600a;--social:#dc3535;--health:#1a9050;--other:#6d3fd4;
+  --sh1:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh2:0 4px 16px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.05);
+  --sh3:0 20px 60px rgba(0,0,0,.14),0 4px 16px rgba(0,0,0,.07);
+  --r:9px;--r2:13px;--r3:18px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;font-size:14px;overflow:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;gap:12px;padding:0 20px;height:56px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;box-shadow:var(--sh1);
+}
+.logo{font-family:'Lora',serif;font-size:1.2rem;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0;letter-spacing:-.3px}
+.logo em{font-style:normal;color:var(--blue)}
+.search-wrap{position:relative;flex:1;max-width:380px}
+.search-wrap input{width:100%;background:var(--bg);border:1.5px solid var(--border);color:var(--text);padding:7px 40px 7px 34px;border-radius:var(--r);font-family:inherit;font-size:.84rem;outline:none;transition:all .2s}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-wrap input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,87,214,.1)}
+.si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+.kbd-hint{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:.6rem;color:var(--muted);background:var(--border);padding:2px 5px;border-radius:4px;font-family:monospace}
+.hdr-right{display:flex;align-items:center;gap:7px;margin-left:auto}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:all .16s;white-space:nowrap;line-height:1}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#2d2b27;transform:translateY(-1px);box-shadow:var(--sh2)}
+.btn-outline{background:transparent;color:var(--text2);border:1.5px solid var(--border)}
+.btn-outline:hover{border-color:var(--accent);color:var(--text)}
+.btn-ghost{background:transparent;color:var(--muted);border:none;padding:7px}
+.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#b82e2e}
+.btn-sm{padding:5px 10px;font-size:.78rem}
+.btn-icon{padding:6px;border-radius:var(--r);background:transparent;color:var(--muted);border:1.5px solid var(--border);cursor:pointer;transition:all .16s;display:flex;align-items:center;justify-content:center;font-size:.95rem}
+.btn-icon:hover{color:var(--text);border-color:var(--accent)}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:calc(100vh - 56px);overflow:hidden}
+.sidebar{width:232px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:18px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sstat{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:11px;transition:box-shadow .16s;cursor:default}
+.sstat:hover{box-shadow:var(--sh1)}
+.sstat-num{display:block;font-size:1.45rem;font-weight:700;line-height:1;font-family:'Lora',serif}
+.sstat-lbl{display:block;font-size:.6rem;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-top:4px;font-weight:600}
+.sstat.c-blue .sstat-num{color:var(--blue)}
+.sstat.c-green .sstat-num{color:var(--green)}
+.sstat.c-orange .sstat-num{color:var(--orange)}
+.sstat.c-red .sstat-num{color:var(--red)}
+
+.fs{display:flex;flex-direction:column;gap:6px}
+.fs-hd{font-size:.63rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;padding:0 4px}
+.fpills{display:flex;flex-direction:column;gap:1px}
+.fpill{padding:7px 10px;border-radius:8px;font-size:.81rem;font-weight:500;cursor:pointer;color:var(--text2);transition:all .14s;display:flex;align-items:center;gap:7px;user-select:none}
+.fpill:hover{background:var(--bg);color:var(--text)}
+.fpill.on{background:var(--accent);color:#fff}
+.fpill .fdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fpill .fcnt{margin-left:auto;font-size:.68rem;color:var(--muted);background:var(--bg);padding:1px 6px;border-radius:8px;min-width:20px;text-align:center}
+.fpill.on .fcnt{background:rgba(255,255,255,.18);color:rgba(255,255,255,.8)}
+.sidebar-divider{height:1px;background:var(--border)}
+.btn-clr{background:transparent;border:1.5px dashed var(--border);color:var(--muted);font-size:.77rem;width:100%;padding:8px;border-radius:var(--r);cursor:pointer;font-family:inherit;transition:all .14s;margin-top:4px;font-weight:500}
+.btn-clr:hover{border-color:var(--red);color:var(--red);background:rgba(220,53,53,.04)}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.ev-count{font-size:.79rem;color:var(--muted);font-weight:500;white-space:nowrap}
+.ev-count strong{color:var(--text)}
+.view-btns{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:2px}
+.vbtn{padding:4px 11px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-size:.77rem;font-weight:600;cursor:pointer;transition:all .13s;font-family:inherit;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.vbtn.on{background:var(--surface);color:var(--text);box-shadow:var(--sh1)}
+.vbtn:hover:not(.on){color:var(--text)}
+.toolbar select{margin-left:auto;background:var(--surface);border:1.5px solid var(--border);color:var(--text);padding:5px 9px;border-radius:var(--r);font-family:inherit;font-size:.8rem;outline:none;cursor:pointer}
+.toolbar select:focus{border-color:var(--blue)}
+
+/* ── VIEW CONTAINER ── */
+.vc{flex:1;overflow-y:auto;padding:20px}
+
+/* ── GRID ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:12px}
+.ecard{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r2);
+  padding:17px;transition:all .18s;position:relative;overflow:hidden;
+  animation:fup .22s ease;box-shadow:var(--sh1);cursor:pointer;display:flex;flex-direction:column;gap:9px
+}
+@keyframes fup{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.ecard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cc,var(--border))}
+.ecard:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:var(--cc,var(--border))}
+.ecard.past{opacity:.62}
+.ecard.cancelled .et{text-decoration:line-through;opacity:.6}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.et{font-weight:600;font-size:.94rem;line-height:1.35;color:var(--text);flex:1}
+.badge{font-size:.58rem;text-transform:uppercase;letter-spacing:.6px;font-weight:700;padding:3px 7px;border-radius:9px;white-space:nowrap;flex-shrink:0}
+.bc{background:color-mix(in srgb,var(--cc) 12%,transparent);color:var(--cc);border:1px solid color-mix(in srgb,var(--cc) 22%,transparent)}
+.bs-confirmed{background:#dcfce7;color:#15803d}
+.bs-tentative{background:#fef9c3;color:#92400e}
+.bs-cancelled{background:#fee2e2;color:#991b1b}
+.edesc{font-size:.79rem;color:var(--muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{display:flex;flex-direction:column;gap:4px}
+.mrow{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--text2)}
+.mic{font-size:.82rem;flex-shrink:0;width:15px;text-align:center;opacity:.7}
+.cfoot{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);margin-top:auto}
+.pbadge{display:flex;align-items:center;gap:4px;font-size:.71rem;font-weight:600}
+.pbadge.high{color:var(--red)}.pbadge.medium{color:var(--yellow)}.pbadge.low{color:var(--green)}
+.pdot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.pdot.high{background:var(--red)}.pdot.medium{background:var(--yellow)}.pdot.low{background:var(--green)}
+.cact{display:flex;gap:3px}
+
+/* ── LIST ── */
+.elist{display:flex;flex-direction:column;gap:2px}
+.lhdr{display:grid;grid-template-columns:2fr 1.1fr .9fr .9fr 88px;gap:10px;padding:7px 14px;font-size:.63rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--border);margin-bottom:3px}
+.litem{display:grid;grid-template-columns:2fr 1.1fr .9fr .9fr 88px;gap:10px;padding:11px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);align-items:center;transition:all .14s;animation:fup .2s ease;cursor:pointer;box-shadow:var(--sh1)}
+.litem:hover{border-color:var(--blue);box-shadow:var(--sh2);transform:translateX(2px)}
+.litem.past{opacity:.6}
+.litem.cancelled .lttl{text-decoration:line-through;opacity:.6}
+.ltwrap{display:flex;align-items:center;gap:8px;min-width:0}
+.lcdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.lttl{font-weight:600;font-size:.87rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldtxt{font-size:.79rem;color:var(--text2)}
+.lact{display:flex;gap:4px;justify-content:flex-end}
+
+/* ── CALENDAR ── */
+.cal-wrap{max-width:880px;margin:0 auto}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-nav h2{font-family:'Lora',serif;font-size:1.05rem;font-weight:700}
+.cal-nav-grp{display:flex;gap:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1.5px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.cal-dh{background:var(--bg);padding:8px;text-align:center;font-size:.63rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.cal-cell{background:var(--surface);min-height:96px;padding:7px;cursor:pointer;transition:background .13s;position:relative}
+.cal-cell:hover{background:#faf9f7}
+.cal-cell.other{background:var(--bg);opacity:.5;cursor:default}
+.cal-cell.today{background:#eff5ff}
+.cal-cell.today .cdnum{background:var(--blue);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.cdnum{font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:4px;display:inline-block}
+.cal-epills{display:flex;flex-direction:column;gap:2px}
+.cepill{padding:2px 6px;border-radius:4px;font-size:.62rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;cursor:pointer;transition:opacity .13s}
+.cepill:hover{opacity:.82}
+.cal-more{font-size:.63rem;color:var(--muted);padding:1px 3px}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:72px 24px;color:var(--muted)}
+.empty-ico{font-size:2.8rem;margin-bottom:14px}
+.empty h3{font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:7px}
+.empty p{font-size:.85rem;margin-bottom:18px}
+
+/* ── FORM MODAL ── */
+.moverlay{position:fixed;inset:0;background:rgba(26,25,22,.32);backdrop-filter:blur(6px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;animation:fin .18s ease}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+.mbox{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r3);padding:28px;width:100%;max-width:560px;box-shadow:var(--sh3);animation:sin .2s ease;max-height:90vh;overflow-y:auto}
+@keyframes sin{from{opacity:0;transform:scale(.96) translateY(-6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.mhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.mtitle{font-family:'Lora',serif;font-size:1.15rem;font-weight:700}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fgrid .full{grid-column:1/-1}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:.65rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.fi{background:var(--bg);border:1.5px solid var(--border);color:var(--text);padding:8px 11px;border-radius:var(--r);font-family:inherit;font-size:.86rem;outline:none;width:100%;transition:all .16s}
+.fi::placeholder{color:var(--muted)}
+.fi:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,87,214,.08)}
+textarea.fi{resize:vertical;min-height:70px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--border)}
+
+/* ── CONFIRM MODAL ── */
+.cbox{max-width:400px}
+.cbody{font-size:.88rem;color:var(--text2);line-height:1.6}
+
+/* ── DETAIL PANEL ── */
+.povl{position:fixed;inset:0;background:rgba(26,25,22,.2);z-index:398}
+.dpanel{
+  position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100%;
+  background:var(--surface);border-left:1.5px solid var(--border);
+  box-shadow:-4px 0 40px rgba(0,0,0,.12);z-index:399;
+  display:flex;flex-direction:column;animation:sfr .22s ease;
+}
+@keyframes sfr{from{transform:translateX(36px);opacity:0}to{transform:translateX(0);opacity:1}}
+.phdr{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.phdr-act{margin-left:auto;display:flex;gap:6px}
+.pbody{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.ptitle{font-family:'Lora',serif;font-size:1.25rem;font-weight:700;line-height:1.3;color:var(--text)}
+.pbadges{display:flex;gap:6px;flex-wrap:wrap}
+.pdsec{display:flex;flex-direction:column;gap:8px}
+.pdrow{display:flex;gap:10px;align-items:flex-start}
+.pdico{font-size:.95rem;flex-shrink:0;margin-top:1px}
+.pdlbl{font-size:.63rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.pdval{font-size:.86rem;color:var(--text2);line-height:1.5}
+.pfoot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:7px;flex-shrink:0}
+
+/* ── CONTEXT MENU ── */
+.ctxmenu{position:fixed;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r2);padding:5px;z-index:600;min-width:175px;box-shadow:var(--sh3);animation:sin .12s ease}
+.cxi{padding:7px 11px;border-radius:7px;font-size:.81rem;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s;color:var(--text)}
+.cxi:hover{background:var(--bg)}
+.cxi.dng{color:var(--red)}
+.cxi.dng:hover{background:#fef2f2}
+.cxdiv{height:1px;background:var(--border);margin:4px 0}
+
+/* ── DROPDOWN ── */
+.dropdown{position:fixed;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r2);padding:5px;z-index:600;box-shadow:var(--sh3);min-width:165px;animation:sin .15s ease}
+.ddi{padding:7px 11px;border-radius:7px;font-size:.81rem;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s;color:var(--text)}
+.ddi:hover{background:var(--bg)}
+
+/* ── SHORTCUTS HELP ── */
+.shbox{max-width:420px}
+.sht{display:flex;flex-direction:column;gap:8px}
+.shrow{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:.84rem;color:var(--text2)}
+.shrow:last-child{border:none}
+.shrow kbd{background:var(--bg);border:1px solid var(--border2);padding:2px 7px;border-radius:5px;font-family:monospace;font-size:.75rem;color:var(--text)}
+
+/* ── TOAST ── */
+.toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:7px;z-index:700}
+.toast{
+  background:var(--surface);border:1.5px solid var(--border);border-left:3px solid var(--green);
+  padding:11px 14px;border-radius:var(--r2);font-size:.83rem;font-weight:500;
+  box-shadow:var(--sh2);display:flex;align-items:center;gap:9px;animation:sfr2 .22s ease;
+  min-width:240px;max-width:340px;color:var(--text)
+}
+@keyframes sfr2{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+.toast.err{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--orange)}
+.toast.info{border-left-color:var(--blue)}
+.tmsg{flex:1;font-size:.82rem}
+.tundo{font-size:.76rem;font-weight:700;color:var(--blue);cursor:pointer;padding:3px 8px;border-radius:5px;background:rgba(37,87,214,.08);flex-shrink:0}
+.tundo:hover{background:rgba(37,87,214,.15)}
+.tclose{color:var(--muted);cursor:pointer;font-size:.85rem;flex-shrink:0}
+.tclose:hover{color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Event<em>Flow</em></div>
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" id="gs" placeholder="Search events, locations, attendees…" oninput="render()">
+    <span class="kbd-hint">/</span>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-icon" id="exportBtn" title="Export">↓</button>
+    <button class="btn-icon" id="helpBtn" title="Keyboard shortcuts">?</button>
+    <button class="btn btn-primary btn-sm" onclick="openForm()">＋ New Event</button>
+  </div>
+</header>
+
+<!-- APP -->
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="sstat c-blue"><span class="sstat-num" id="ss0">0</span><span class="sstat-lbl">Total</span></div>
+      <div class="sstat c-green"><span class="sstat-num" id="ss1">0</span><span class="sstat-lbl">Today</span></div>
+      <div class="sstat c-orange"><span class="sstat-num" id="ss2">0</span><span class="sstat-lbl">Upcoming</span></div>
+      <div class="sstat c-red"><span class="sstat-num" id="ss3">0</span><span class="sstat-lbl">Past</span></div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- Date Range -->
+    <div class="fs">
+      <div class="fs-hd">Date Range</div>
+      <div class="fpills">
+        <div class="fpill on" data-range="all" onclick="setF('range','all',this,'range')">📅 All Time</div>
+        <div class="fpill" data-range="today" onclick="setF('range','today',this,'range')">☀️ Today</div>
+        <div class="fpill" data-range="week" onclick="setF('range','week',this,'range')">📆 This Week</div>
+        <div class="fpill" data-range="month" onclick="setF('range','month',this,'range')">🗓 This Month</div>
+      </div>
+    </div>
+
+    <!-- Category -->
+    <div class="fs">
+      <div class="fs-hd">Category</div>
+      <div class="fpills" id="catpills">
+        <div class="fpill on" data-v="all" onclick="setF('cat','all',this,'cat')"><span class="fdot" style="background:var(--muted)"></span>All <span class="fcnt" id="cc-all">0</span></div>
+        <div class="fpill" data-v="work" onclick="setF('cat','work',this,'cat')"><span class="fdot" style="background:var(--work)"></span>Work <span class="fcnt" id="cc-work">0</span></div>
+        <div class="fpill" data-v="personal" onclick="setF('cat','personal',this,'cat')"><span class="fdot" style="background:var(--personal)"></span>Personal <span class="fcnt" id="cc-personal">0</span></div>
+        <div class="fpill" data-v="social" onclick="setF('cat','social',this,'cat')"><span class="fdot" style="background:var(--social)"></span>Social <span class="fcnt" id="cc-social">0</span></div>
+        <div class="fpill" data-v="health" onclick="setF('cat','health',this,'cat')"><span class="fdot" style="background:var(--health)"></span>Health <span class="fcnt" id="cc-health">0</span></div>
+        <div class="fpill" data-v="other" onclick="setF('cat','other',this,'cat')"><span class="fdot" style="background:var(--other)"></span>Other <span class="fcnt" id="cc-other">0</span></div>
+      </div>
+    </div>
+
+    <!-- Priority -->
+    <div class="fs">
+      <div class="fs-hd">Priority</div>
+      <div class="fpills">
+        <div class="fpill on" data-v="all" onclick="setF('prio','all',this,'prio')">All</div>
+        <div class="fpill" data-v="high" onclick="setF('prio','high',this,'prio')"><span class="fdot" style="background:var(--red)"></span>High</div>
+        <div class="fpill" data-v="medium" onclick="setF('prio','medium',this,'prio')"><span class="fdot" style="background:var(--yellow)"></span>Medium</div>
+        <div class="fpill" data-v="low" onclick="setF('prio','low',this,'prio')"><span class="fdot" style="background:var(--green)"></span>Low</div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="fs">
+      <div class="fs-hd">Status</div>
+      <div class="fpills">
+        <div class="fpill on" data-v="all" onclick="setF('status','all',this,'status')">All</div>
+        <div class="fpill" data-v="confirmed" onclick="setF('status','confirmed',this,'status')">✅ Confirmed</div>
+        <div class="fpill" data-v="tentative" onclick="setF('status','tentative',this,'status')">⏳ Tentative</div>
+        <div class="fpill" data-v="cancelled" onclick="setF('status','cancelled',this,'status')">❌ Cancelled</div>
+      </div>
+    </div>
+
+    <button class="btn-clr" onclick="clearFilters()">✕ Clear All Filters</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="toolbar">
+      <span class="ev-count" id="ecount"></span>
+      <div class="view-btns">
+        <button class="vbtn on" data-v="grid" onclick="setView('grid',this)">⊞ Grid</button>
+        <button class="vbtn" data-v="list" onclick="setView('list',this)">☰ List</button>
+        <button class="vbtn" data-v="calendar" onclick="setView('calendar',this)">📅 Calendar</button>
+      </div>
+      <select id="sortBy" onchange="render()">
+        <option value="date-asc">Nearest First</option>
+        <option value="date-desc">Latest First</option>
+        <option value="title">Title A–Z</option>
+        <option value="priority">By Priority</option>
+        <option value="created">Recently Added</option>
+      </select>
+    </div>
+    <div class="vc" id="vc"></div>
+  </main>
+</div>
+
+<!-- FORM MODAL -->
+<div class="moverlay" id="fModal" style="display:none" onclick="if(event.target===this)closeFModal()">
+  <div class="mbox">
+    <div class="mhdr">
+      <h2 class="mtitle" id="fModalTitle">New Event</h2>
+      <button class="btn-icon" onclick="closeFModal()">✕</button>
+    </div>
+    <div class="fgrid">
+      <div class="fg full"><label class="fl">Event Title *</label><input type="text" id="fT" class="fi" placeholder="e.g. Sprint Review Meeting" maxlength="80"></div>
+      <div class="fg full"><label class="fl">Description</label><textarea id="fD" class="fi" placeholder="What's this event about?"></textarea></div>
+      <div class="fg"><label class="fl">Date *</label><input type="date" id="fDt" class="fi"></div>
+      <div class="fg"><label class="fl">End Date</label><input type="date" id="fEDt" class="fi"></div>
+      <div class="fg"><label class="fl">Start Time</label><input type="time" id="fTm" class="fi"></div>
+      <div class="fg"><label class="fl">End Time</label><input type="time" id="fETm" class="fi"></div>
+      <div class="fg full"><label class="fl">Location</label><input type="text" id="fLoc" class="fi" placeholder="e.g. Conference Room A, Zoom link…"></div>
+      <div class="fg"><label class="fl">Category</label>
+        <select id="fCat" class="fi"><option value="work">💼 Work</option><option value="personal">🌟 Personal</option><option value="social">🎉 Social</option><option value="health">💚 Health</option><option value="other">📌 Other</option></select>
+      </div>
+      <div class="fg"><label class="fl">Priority</label>
+        <select id="fPri" class="fi"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select>
+      </div>
+      <div class="fg"><label class="fl">Status</label>
+        <select id="fSt" class="fi"><option value="confirmed">Confirmed</option><option value="tentative">Tentative</option><option value="cancelled">Cancelled</option></select>
+      </div>
+      <div class="fg"><label class="fl">Attendees</label><input type="text" id="fAt" class="fi" placeholder="e.g. Alex, Sarah, +3"></div>
+      <div class="fg full"><label class="fl">Notes</label><textarea id="fNo" class="fi" placeholder="Links, reminders, additional context…" style="min-height:58px"></textarea></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-outline" onclick="closeFModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEvent()">Save Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="moverlay" id="dModal" style="display:none" onclick="if(event.target===this)closeDModal()">
+  <div class="mbox cbox">
+    <div class="mhdr">
+      <h2 class="mtitle">Delete Event</h2>
+      <button class="btn-icon" onclick="closeDModal()">✕</button>
+    </div>
+    <p class="cbody">Are you sure you want to delete "<strong id="dEvName"></strong>"? You can undo this immediately after.</p>
+    <div class="mfoot"><button class="btn btn-outline" onclick="closeDModal()">Cancel</button><button class="btn btn-danger" onclick="confirmDelete()">Delete</button></div>
+  </div>
+</div>
+
+<!-- SHORTCUTS MODAL -->
+<div class="moverlay" id="shModal" style="display:none" onclick="if(event.target===this)document.getElementById('shModal').style.display='none'">
+  <div class="mbox shbox">
+    <div class="mhdr"><h2 class="mtitle">Keyboard Shortcuts</h2><button class="btn-icon" onclick="document.getElementById('shModal').style.display='none'">✕</button></div>
+    <div class="sht">
+      <div class="shrow"><span>New event</span><kbd>N</kbd></div>
+      <div class="shrow"><span>Focus search</span><kbd>/</kbd></div>
+      <div class="shrow"><span>Close modal / panel</span><kbd>Esc</kbd></div>
+      <div class="shrow"><span>Grid view</span><kbd>G</kbd></div>
+      <div class="shrow"><span>List view</span><kbd>L</kbd></div>
+      <div class="shrow"><span>Calendar view</span><kbd>C</kbd></div>
+      <div class="shrow"><span>Export JSON</span><kbd>E</kbd></div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="povl" id="povl" style="display:none" onclick="closePanel()"></div>
+<div class="dpanel" id="dpanel" style="display:none">
+  <div class="phdr">
+    <span id="pcatbadge" class="badge bc"></span>
+    <div class="phdr-act">
+      <button class="btn btn-outline btn-sm" onclick="openEdit(S.vid);closePanel()">✏️ Edit</button>
+      <button class="btn-icon" onclick="closePanel()">✕</button>
+    </div>
+  </div>
+  <div class="pbody" id="pbody"></div>
+  <div class="pfoot" id="pfoot"></div>
+</div>
+
+<!-- EXPORT DROPDOWN -->
+<div class="dropdown" id="expDD" style="display:none">
+  <div class="ddi" onclick="exportJSON()">📄 Export JSON</div>
+  <div class="ddi" onclick="exportCSV()">📊 Export CSV</div>
+  <div class="ddi" onclick="window.print();hideDD()">🖨 Print</div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="ctxmenu" id="ctx" style="display:none">
+  <div class="cxi" onclick="ctxDo('view')">👁 View Details</div>
+  <div class="cxi" onclick="ctxDo('edit')">✏️ Edit</div>
+  <div class="cxi" onclick="ctxDo('dup')">⎘ Duplicate</div>
+  <div class="cxdiv"></div>
+  <div class="cxi dng" onclick="ctxDo('del')">🗑 Delete</div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────
+const S={
+  ev:[],view:'grid',
+  f:{q:'',cat:'all',prio:'all',range:'all',status:'all'},
+  sort:'date-asc',eid:null,did:null,vid:null,
+  cy:new Date().getFullYear(),cm:new Date().getMonth()
+};
+
+const CATS={work:'#2557d6',personal:'#d4600a',social:'#dc3535',health:'#1a9050',other:'#6d3fd4'};
+const ICONS={work:'💼',personal:'🌟',social:'🎉',health:'💚',other:'📌'};
+const PR={high:0,medium:1,low:2};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const KEY='ef3';
+
+// ── PERSIST ────────────────────────────────────
+function save(){localStorage.setItem(KEY,JSON.stringify(S.ev))}
+function load(){S.ev=JSON.parse(localStorage.getItem(KEY)||'[]');if(!S.ev.length)seed()}
+
+// ── UTIL ───────────────────────────────────────
+const td=()=>new Date().toISOString().split('T')[0];
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fd=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'—';
+const ft=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return`${h%12||12}:${m.toString().padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const ftr=(s,e)=>!s&&!e?'':!e?ft(s):`${ft(s)} – ${ft(e)}`;
+function weekOf(d){const dt=new Date(d+'T12:00:00'),m=new Date(dt);m.setDate(dt.getDate()-dt.getDay());const su=new Date(m);su.setDate(m.getDate()+6);return[m.toISOString().split('T')[0],su.toISOString().split('T')[0]]}
+
+// ── FILTER + SORT ──────────────────────────────
+function filtered(){
+  const t=td(),{q,cat,prio,range,status}=S.f;
+  let [rs,re]=['',''];
+  if(range==='today'){rs=re=t}
+  else if(range==='week'){[rs,re]=weekOf(t)}
+  else if(range==='month'){rs=t.slice(0,7)+'-01';re=t.slice(0,7)+'-31'}
+  let f=S.ev.filter(e=>{
+    if(cat!=='all'&&e.cat!==cat)return false;
+    if(prio!=='all'&&e.prio!==prio)return false;
+    if(status!=='all'&&e.status!==status)return false;
+    if(rs&&e.date<rs)return false;
+    if(re&&e.date>re)return false;
+    if(q){const v=q.toLowerCase();if(![e.title,e.desc,e.loc,e.att].some(x=>(x||'').toLowerCase().includes(v)))return false}
+    return true;
+  });
+  const s=S.sort;
+  f.sort((a,b)=>s==='date-asc'?a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''):
+    s==='date-desc'?b.date.localeCompare(a.date):
+    s==='title'?a.title.localeCompare(b.title):
+    s==='priority'?PR[a.prio]-PR[b.prio]:b.created-a.created);
+  return f;
+}
+
+// ── RENDER ─────────────────────────────────────
+function render(){
+  S.f.q=document.getElementById('gs').value;
+  S.sort=document.getElementById('sortBy').value;
+  const t=td(),total=S.ev.length;
+  document.getElementById('ss0').textContent=total;
+  document.getElementById('ss1').textContent=S.ev.filter(e=>e.date===t).length;
+  document.getElementById('ss2').textContent=S.ev.filter(e=>e.date>=t).length;
+  document.getElementById('ss3').textContent=S.ev.filter(e=>e.date<t).length;
+  ['all','work','personal','social','health','other'].forEach(c=>{
+    const el=document.getElementById('cc-'+c);
+    if(el)el.textContent=c==='all'?total:S.ev.filter(e=>e.cat===c).length;
+  });
+  const fev=filtered(),cnt=fev.length;
+  document.getElementById('ecount').innerHTML=`<strong>${cnt}</strong> event${cnt!==1?'s':''}${total!==cnt?` <span style="opacity:.5">of ${total}</span>`:''}`;
+  const vc=document.getElementById('vc');
+  if(!cnt){
+    vc.innerHTML=`<div class="empty"><div class="empty-ico">${S.f.q||S.f.cat!=='all'?'🔍':'📭'}</div><h3>${S.f.q?'No matching events':'No events yet'}</h3><p>${S.f.q?'Try adjusting your search or filters.':'Create your first event to get started.'}</p><button class="btn btn-primary" onclick="openForm()">＋ New Event</button></div>`;
+    return;
+  }
+  if(S.view==='grid')renderGrid(fev);
+  else if(S.view==='list')renderList(fev);
+  else renderCal(fev);
+}
+
+// ── GRID ───────────────────────────────────────
+function renderGrid(ev){
+  const t=td();
+  document.getElementById('vc').innerHTML=`<div class="grid">${ev.map(e=>cardHTML(e,t)).join('')}</div>`;
+  document.querySelectorAll('.ecard').forEach(c=>{
+    c.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e,+c.dataset.id)});
+    c.addEventListener('click',e=>{if(!e.target.closest('button'))openPanel(+c.dataset.id)});
+  });
+}
+
+function cardHTML(e,t){
+  const cc=CATS[e.cat]||'#888',past=e.date<t,ts=ftr(e.time,e.etime);
+  return`<div class="ecard ${past?'past':''} ${e.status==='cancelled'?'cancelled':''}" style="--cc:${cc}" data-id="${e.id}">
+    <div class="ctop">
+      <div class="et">${esc(e.title)}</div>
+      <span class="badge bc" style="--cc:${cc}">${ICONS[e.cat]||'📌'} ${e.cat}</span>
+    </div>
+    ${e.desc?`<div class="edesc">${esc(e.desc)}</div>`:''}
+    <div class="cmeta">
+      <div class="mrow"><span class="mic">📅</span>${fd(e.date)}${e.edate&&e.edate!==e.date?' → '+fd(e.edate):''}</div>
+      ${ts?`<div class="mrow"><span class="mic">🕐</span>${ts}</div>`:''}
+      ${e.loc?`<div class="mrow"><span class="mic">📍</span>${esc(e.loc)}</div>`:''}
+      ${e.att?`<div class="mrow"><span class="mic">👥</span>${esc(e.att)}</div>`:''}
+    </div>
+    <div class="cfoot">
+      <div class="pbadge ${e.prio}"><span class="pdot ${e.prio}"></span>${e.prio}</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${e.status!=='confirmed'?`<span class="badge bs-${e.status}" style="font-size:.58rem">${e.status}</span>`:''}
+        <div class="cact">
+          <button class="btn btn-ghost btn-sm" style="font-size:.82rem;padding:4px 6px" onclick="event.stopPropagation();openEdit(${e.id})">✏️</button>
+          <button class="btn btn-ghost btn-sm" style="font-size:.82rem;padding:4px 6px;color:var(--red)" onclick="event.stopPropagation();openDModal(${e.id})">🗑</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── LIST ───────────────────────────────────────
+function renderList(ev){
+  const t=td();
+  const rows=ev.map(e=>{
+    const cc=CATS[e.cat]||'#888',past=e.date<t;
+    return`<div class="litem ${past?'past':''} ${e.status==='cancelled'?'cancelled':''}" data-id="${e.id}" onclick="openPanel(${e.id})">
+      <div class="ltwrap"><span class="lcdot" style="background:${cc}"></span><span class="lttl">${esc(e.title)}</span></div>
+      <div class="ldtxt">${fd(e.date)}</div>
+      <div><span class="badge bc" style="--cc:${cc};font-size:.58rem">${ICONS[e.cat]} ${e.cat}</span></div>
+      <div><span class="pbadge ${e.prio}" style="font-size:.74rem"><span class="pdot ${e.prio}"></span>${e.prio}</span></div>
+      <div class="lact" onclick="event.stopPropagation()">
+        <button class="btn-icon" style="font-size:.8rem" onclick="openEdit(${e.id})" title="Edit">✏️</button>
+        <button class="btn-icon" style="font-size:.8rem;color:var(--red)" onclick="openDModal(${e.id})" title="Delete">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('vc').innerHTML=`<div class="elist"><div class="lhdr"><div>Title</div><div>Date</div><div>Category</div><div>Priority</div><div></div></div>${rows}</div>`;
+}
+
+// ── CALENDAR ───────────────────────────────────
+function renderCal(allFilt){
+  const{cy:yr,cm:mo}=S,t=td();
+  const first=new Date(yr,mo,1).getDay(),dim=new Date(yr,mo+1,0).getDate(),prev=new Date(yr,mo,0).getDate();
+  const byDate={};
+  allFilt.forEach(e=>{if(!byDate[e.date])byDate[e.date]=[];byDate[e.date].push(e)});
+  let cells='';
+  const hdr=WD.map(d=>`<div class="cal-dh">${d}</div>`).join('');
+  for(let i=0;i<first;i++)cells+=`<div class="cal-cell other"><span class="cdnum">${prev-first+1+i}</span></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const devs=byDate[ds]||[],today=ds===t;
+    const pills=devs.slice(0,3).map(e=>`<div class="cepill" style="background:${CATS[e.cat]||'#888'}" onclick="event.stopPropagation();openPanel(${e.id})">${esc(e.title)}</div>`).join('');
+    const more=devs.length>3?`<div class="cal-more">+${devs.length-3} more</div>`:'';
+    cells+=`<div class="cal-cell${today?' today':''}" onclick="calClick('${ds}')">
+      <span class="cdnum">${d}</span>
+      <div class="cal-epills">${pills}${more}</div>
+    </div>`;
+  }
+  const tot=first+dim,trail=tot%7?7-tot%7:0;
+  for(let i=1;i<=trail;i++)cells+=`<div class="cal-cell other"><span class="cdnum">${i}</span></div>`;
+  const mCount=allFilt.filter(e=>e.date.startsWith(`${yr}-${String(mo+1).padStart(2,'0')}`)).length;
+  document.getElementById('vc').innerHTML=`<div class="cal-wrap">
+    <div class="cal-nav">
+      <div class="cal-nav-grp">
+        <button class="btn btn-outline btn-sm" onclick="calNav(-1)">‹ Prev</button>
+        <button class="btn btn-outline btn-sm" onclick="calNow()">Today</button>
+        <button class="btn btn-outline btn-sm" onclick="calNav(1)">Next ›</button>
+      </div>
+      <h2>${MON[mo]} ${yr}</h2>
+      <span style="font-size:.78rem;color:var(--muted)">${mCount} event${mCount!==1?'s':''} this month</span>
+    </div>
+    <div class="cal-grid">${hdr}${cells}</div>
+  </div>`;
+}
+function calNav(d){S.cm+=d;if(S.cm<0){S.cm=11;S.cy--}else if(S.cm>11){S.cm=0;S.cy++}render()}
+function calNow(){S.cy=new Date().getFullYear();S.cm=new Date().getMonth();render()}
+function calClick(d){openForm(d)}
+
+// ── FORM ───────────────────────────────────────
+function openForm(preDate){
+  S.eid=null;document.getElementById('fModalTitle').textContent='New Event';
+  clearF();document.getElementById('fDt').value=preDate||td();
+  document.getElementById('fModal').style.display='flex';
+  setTimeout(()=>document.getElementById('fT').focus(),60);
+}
+function openEdit(id){
+  const e=S.ev.find(x=>x.id===id);if(!e)return;
+  S.eid=id;document.getElementById('fModalTitle').textContent='Edit Event';
+  document.getElementById('fT').value=e.title||'';
+  document.getElementById('fD').value=e.desc||'';
+  document.getElementById('fDt').value=e.date||'';
+  document.getElementById('fEDt').value=e.edate||'';
+  document.getElementById('fTm').value=e.time||'';
+  document.getElementById('fETm').value=e.etime||'';
+  document.getElementById('fLoc').value=e.loc||'';
+  document.getElementById('fCat').value=e.cat||'work';
+  document.getElementById('fPri').value=e.prio||'medium';
+  document.getElementById('fSt').value=e.status||'confirmed';
+  document.getElementById('fAt').value=e.att||'';
+  document.getElementById('fNo').value=e.notes||'';
+  document.getElementById('fModal').style.display='flex';
+  setTimeout(()=>document.getElementById('fT').focus(),60);
+}
+function clearF(){['fT','fD','fDt','fEDt','fTm','fETm','fLoc','fAt','fNo'].forEach(id=>document.getElementById(id).value='');document.getElementById('fCat').value='work';document.getElementById('fPri').value='medium';document.getElementById('fSt').value='confirmed'}
+function closeFModal(){document.getElementById('fModal').style.display='none';S.eid=null}
+
+function saveEvent(){
+  const title=document.getElementById('fT').value.trim(),date=document.getElementById('fDt').value;
+  if(!title)return toast('Event title is required','err');
+  if(!date)return toast('Event date is required','err');
+  const e={
+    id:S.eid||Date.now(),title,desc:document.getElementById('fD').value.trim(),
+    date,edate:document.getElementById('fEDt').value,time:document.getElementById('fTm').value,
+    etime:document.getElementById('fETm').value,loc:document.getElementById('fLoc').value.trim(),
+    cat:document.getElementById('fCat').value,prio:document.getElementById('fPri').value,
+    status:document.getElementById('fSt').value,att:document.getElementById('fAt').value.trim(),
+    notes:document.getElementById('fNo').value.trim(),
+    created:S.eid?(S.ev.find(x=>x.id===S.eid)?.created||Date.now()):Date.now(),
+    updated:Date.now()
+  };
+  if(S.eid){S.ev=S.ev.map(x=>x.id===S.eid?e:x);toast('Event updated ✓')}
+  else{S.ev.unshift(e);toast('Event created ✓')}
+  save();closeFModal();render();
+}
+
+// ── DELETE ─────────────────────────────────────
+function openDModal(id){
+  S.did=id;document.getElementById('dEvName').textContent=S.ev.find(e=>e.id===id)?.title||'this event';
+  document.getElementById('dModal').style.display='flex';
+}
+function closeDModal(){document.getElementById('dModal').style.display='none';S.did=null}
+function confirmDelete(){
+  const e=S.ev.find(x=>x.id===S.did);
+  S.ev=S.ev.filter(x=>x.id!==S.did);
+  save();closeDModal();closePanel();render();
+  let done=false;
+  toast(`"${e?.title}" deleted`,'warn',()=>{
+    if(!done){done=true;S.ev.unshift(e);save();render();toast('Delete undone ↩','info')}
+  },'Undo',6000);
+}
+
+// ── DETAIL PANEL ───────────────────────────────
+function openPanel(id){
+  const e=S.ev.find(x=>x.id===id);if(!e)return;
+  S.vid=id;const cc=CATS[e.cat]||'#888',t=td(),past=e.date<t;
+  const pb=document.getElementById('pcatbadge');
+  pb.style.cssText=`--cc:${cc}`;pb.textContent=`${ICONS[e.cat]||'📌'} ${e.cat}`;
+  const ts=ftr(e.time,e.etime);
+  const ds=e.edate&&e.edate!==e.date?`${fd(e.date)} → ${fd(e.edate)}`:fd(e.date);
+  document.getElementById('pbody').innerHTML=`
+    <div>
+      <h2 class="ptitle">${esc(e.title)}</h2>
+      <div style="height:3px;border-radius:2px;background:${cc};margin:8px 0 4px"></div>
+    </div>
+    <div class="pbadges">
+      <span class="badge bs-${e.status}">${e.status}</span>
+      <span class="pbadge ${e.prio}" style="font-size:.74rem;background:var(--bg);padding:3px 9px;border-radius:9px;border:1px solid var(--border)"><span class="pdot ${e.prio}"></span>${e.prio}</span>
+      ${past?'<span class="badge" style="background:#f1f5f9;color:#64748b">Past</span>':''}
+    </div>
+    ${e.desc?`<div><div class="pdlbl">Description</div><div class="pdval">${esc(e.desc)}</div></div>`:''}
+    <div class="pdsec">
+      <div class="pdrow"><span class="pdico">📅</span><div><div class="pdlbl">Date</div><div class="pdval">${ds}</div></div></div>
+      ${ts?`<div class="pdrow"><span class="pdico">🕐</span><div><div class="pdlbl">Time</div><div class="pdval">${ts}</div></div></div>`:''}
+      ${e.loc?`<div class="pdrow"><span class="pdico">📍</span><div><div class="pdlbl">Location</div><div class="pdval">${esc(e.loc)}</div></div></div>`:''}
+      ${e.att?`<div class="pdrow"><span class="pdico">👥</span><div><div class="pdlbl">Attendees</div><div class="pdval">${esc(e.att)}</div></div></div>`:''}
+    </div>
+    ${e.notes?`<div><div class="pdlbl">Notes</div><div class="pdval" style="background:var(--bg);padding:11px;border-radius:8px;border:1px solid var(--border)">${esc(e.notes)}</div></div>`:''}
+    <div style="font-size:.7rem;color:var(--muted);padding-top:4px">
+      Created ${new Date(e.created).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+      ${e.updated&&e.updated!==e.created?' · Updated '+new Date(e.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}
+    </div>`;
+  document.getElementById('pfoot').innerHTML=`
+    <button class="btn btn-outline" style="flex:1" onclick="openEdit(${e.id});closePanel()">✏️ Edit</button>
+    <button class="btn btn-ghost btn-sm" onclick="dupEvent(${e.id});closePanel()">⎘ Dup</button>
+    <button class="btn btn-danger btn-sm" onclick="openDModal(${e.id});closePanel()">🗑</button>`;
+  document.getElementById('povl').style.display='block';
+  document.getElementById('dpanel').style.display='flex';
+}
+function closePanel(){document.getElementById('povl').style.display='none';document.getElementById('dpanel').style.display='none';S.vid=null}
+
+// ── CONTEXT MENU ───────────────────────────────
+let ctxId=null;
+function showCtx(e,id){
+  ctxId=id;const m=document.getElementById('ctx');m.style.display='block';
+  m.style.left=Math.min(e.clientX,window.innerWidth-195)+'px';
+  m.style.top=Math.min(e.clientY,window.innerHeight-165)+'px';
+}
+function ctxDo(a){hideCtx();if(!ctxId)return;if(a==='view')openPanel(ctxId);else if(a==='edit')openEdit(ctxId);else if(a==='dup')dupEvent(ctxId);else if(a==='del')openDModal(ctxId)}
+function hideCtx(){document.getElementById('ctx').style.display='none';ctxId=null}
+
+// ── DUPLICATE ──────────────────────────────────
+function dupEvent(id){
+  const e=S.ev.find(x=>x.id===id);if(!e)return;
+  S.ev.unshift({...e,id:Date.now(),title:e.title+' (Copy)',created:Date.now(),updated:Date.now()});
+  save();render();toast('Event duplicated ✓');
+}
+
+// ── FILTER HELPERS ─────────────────────────────
+function setF(key,val,el,grp){
+  S.f[key]=val;
+  document.querySelectorAll(`[data-v="${el.dataset.v}"][onclick*="'${grp}'"], [data-range][onclick*="'range'"]`).forEach(()=>{});
+  el.closest('.fpills').querySelectorAll('.fpill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');render();
+}
+function clearFilters(){
+  S.f={q:'',cat:'all',prio:'all',range:'all',status:'all'};
+  document.getElementById('gs').value='';
+  document.querySelectorAll('.fpill').forEach(p=>{p.classList.remove('on');if(p.dataset.v==='all'||p.dataset.range==='all')p.classList.add('on')});
+  render();toast('Filters cleared');
+}
+function setView(v,el){S.view=v;document.querySelectorAll('.vbtn').forEach(b=>b.classList.remove('on'));el.classList.add('on');render()}
+
+// ── EXPORT ─────────────────────────────────────
+function toggleExp(e){e.stopPropagation();const dd=document.getElementById('expDD');const r=document.getElementById('exportBtn').getBoundingClientRect();dd.style.top=(r.bottom+6)+'px';dd.style.right=(window.innerWidth-r.right)+'px';dd.style.display=dd.style.display==='none'?'block':'none'}
+function hideDD(){document.getElementById('expDD').style.display='none'}
+function exportJSON(){const d=JSON.stringify(S.ev,null,2);dl('eventflow.json',d,'application/json');hideDD();toast('Exported as JSON ✓')}
+function exportCSV(){
+  const h=['Title','Desc','Date','End Date','Start','End','Location','Category','Priority','Status','Attendees','Notes'];
+  const rows=S.ev.map(e=>[e.title,e.desc,e.date,e.edate,e.time,e.etime,e.loc,e.cat,e.prio,e.status,e.att,e.notes].map(v=>`"${(v||'').replace(/"/g,'""')}"`));
+  dl('eventflow.csv',[h,...rows].map(r=>r.join(',')).join('\n'),'text/csv');hideDD();toast('Exported as CSV ✓');
+}
+function dl(n,c,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click()}
+
+// ── TOAST ──────────────────────────────────────
+function toast(msg,type='',undoFn=null,undoLbl='Undo',dur=3200){
+  const c=document.getElementById('toasts'),el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span class="tmsg">${esc(msg)}</span>${undoFn?`<span class="tundo">${undoLbl}</span>`:''}<span class="tclose">✕</span>`;
+  c.appendChild(el);
+  if(undoFn)el.querySelector('.tundo').onclick=()=>{undoFn();el.remove()};
+  el.querySelector('.tclose').onclick=()=>el.remove();
+  setTimeout(()=>el.remove(),dur);
+}
+
+// ── KEYBOARD ───────────────────────────────────
+document.addEventListener('keydown',e=>{
+  const tag=(document.activeElement||{}).tagName;
+  const typing=['INPUT','TEXTAREA','SELECT'].includes(tag);
+  if(e.key==='Escape'){closeFModal();closeDModal();closePanel();hideCtx();hideDD();document.getElementById('shModal').style.display='none'}
+  if(!typing){
+    if(e.key==='n'||e.key==='N')openForm();
+    if(e.key==='/'){{e.preventDefault();document.getElementById('gs').focus()}}
+    if(e.key==='g'||e.key==='G'){const b=document.querySelector('.vbtn[data-v="grid"]');b&&setView('grid',b)}
+    if(e.key==='l'||e.key==='L'){const b=document.querySelector('.vbtn[data-v="list"]');b&&setView('list',b)}
+    if(e.key==='c'||e.key==='C'){const b=document.querySelector('.vbtn[data-v="calendar"]');b&&setView('calendar',b)}
+    if(e.key==='e'||e.key==='E')exportJSON();
+  }
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#ctx'))hideCtx();
+  if(!e.target.closest('#expDD')&&!e.target.closest('#exportBtn'))hideDD();
+});
+document.getElementById('exportBtn').onclick=toggleExp;
+document.getElementById('helpBtn').onclick=()=>document.getElementById('shModal').style.display='flex';
+
+// ── SEED DATA ──────────────────────────────────
+function seed(){
+  const t=td(),d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().split('T')[0]};
+  S.ev=[
+    {id:1,title:'Q4 Sprint Review',desc:'End-of-quarter retrospective and planning. Review velocity, blockers, and set Q1 targets.',date:t,time:'10:00',etime:'11:30',loc:'Conference Room A',cat:'work',prio:'high',status:'confirmed',att:'Alex, Sarah, Mike, +3',notes:'Prepare sprint velocity chart',created:Date.now()-86400000*5,updated:Date.now()-3600000,edate:''},
+    {id:2,title:'Morning Gym',desc:'Upper body + 30min cardio.',date:t,time:'07:00',etime:'08:00',loc:'City Fitness Center',cat:'health',prio:'medium',status:'confirmed',att:'',notes:'',created:Date.now()-86400000*2,updated:Date.now()-86400000,edate:''},
+    {id:3,title:"Sarah's Birthday Dinner",desc:'Surprise dinner at La Maison. Reservation under "Johnson" for 6.',date:d(1),time:'19:30',etime:'22:00',loc:'La Maison, 4th & Market',cat:'social',prio:'high',status:'confirmed',att:'Tom, Ella, James, +2',notes:'Bring gift — she loves photography books',created:Date.now()-86400000*10,updated:Date.now()-86400000*3,edate:''},
+    {id:4,title:'Dentist Checkup',desc:'6-month cleaning and routine exam.',date:d(3),time:'14:00',etime:'15:00',loc:'Dr. Park Dental, Suite 202',cat:'health',prio:'low',status:'confirmed',att:'',notes:'Bring insurance card',created:Date.now()-86400000,updated:Date.now()-3600000*2,edate:''},
+    {id:5,title:'Product v2.0 Launch',desc:'Full launch — press release, blog post, social campaign, customer emails.',date:d(3),time:'09:00',etime:'17:00',loc:'HQ + Remote (All Hands)',cat:'work',prio:'high',status:'tentative',att:'Full Team',notes:'Coordinate with marketing 48hrs before. Pre-schedule social posts.',created:Date.now()-86400000*20,updated:Date.now()-86400000*2,edate:d(3)},
+    {id:6,title:'Weekend Hike',desc:'Coastal trail, approx 14km round trip.',date:d(5),time:'08:00',etime:'14:00',loc:'Marin Headlands Trailhead',cat:'personal',prio:'low',status:'confirmed',att:'Chris, Mia',notes:'Pack water, sunscreen, trail mix',created:Date.now()-86400000*3,updated:Date.now()-3600000*6,edate:''},
+    {id:7,title:'Investor Call — Series B',desc:'Monthly update call. Cover runway, key metrics, and fundraising milestones.',date:d(7),time:'15:00',etime:'16:00',loc:'Zoom (link in notes)',cat:'work',prio:'high',status:'confirmed',att:'David (CEO), Lisa (CFO)',notes:'https://zoom.us/j/xxx — Prepare one-pager',created:Date.now()-86400000*7,updated:Date.now()-86400000,edate:''},
+    {id:8,title:'Evening Yoga',desc:'Vinyasa flow class.',date:d(-2),time:'18:30',etime:'19:45',loc:'Zen Studio, Downtown',cat:'health',prio:'medium',status:'confirmed',att:'',notes:'',created:Date.now()-86400000*4,updated:Date.now()-86400000*3,edate:''},
+    {id:9,title:'Annual Physical',desc:'Comprehensive annual health screening.',date:d(-5),time:'09:00',etime:'11:00',loc:'Community Health Center, Rm 12',cat:'health',prio:'high',status:'confirmed',att:'',notes:'Fasting required — no food 12hrs prior',created:Date.now()-86400000*30,updated:Date.now()-86400000*5,edate:''},
+    {id:10,title:'Team Offsite Planning',desc:'Planning session for annual 2-day retreat.',date:d(14),time:'13:00',etime:'16:00',loc:'Board Room 3B',cat:'work',prio:'medium',status:'tentative',att:'All Managers',notes:'Survey team preferences first',created:Date.now()-86400000*6,updated:Date.now()-86400000*2,edate:''},
+    {id:11,title:'Dinner with Parents',desc:'Monthly catch-up dinner.',date:d(9),time:'18:00',etime:'20:30',loc:'Home',cat:'personal',prio:'medium',status:'confirmed',att:'Mom, Dad',notes:'',created:Date.now()-86400000*8,updated:Date.now()-86400000*4,edate:''},
+    {id:12,title:'Tech Conference',desc:'2-day industry conference. Speaking slot on Day 2.',date:d(18),edate:d(19),time:'09:00',etime:'18:00',loc:'Moscone Center, SF',cat:'work',prio:'medium',status:'confirmed',att:'+40 attendees',notes:'Slide deck due 1 week before',created:Date.now()-86400000*15,updated:Date.now()-86400000*7},
+  ];
+  save();
+}
+
+load();render();
+</script>
+</body>
+</html>
